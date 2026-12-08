@@ -5,6 +5,7 @@ edition = "2021"
 description = "A local-first context and session handoff bridge for AI coding agents"
 license = "MIT"
 readme = "README.md"
+repository = "https://github.com/Mrsultan7890/TMB"
 keywords = ["mcp", "ai", "context", "cli", "developer-tools"]
 categories = ["command-line-utilities", "development-tools"]
 

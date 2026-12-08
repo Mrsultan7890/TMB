@@ -18,9 +18,9 @@ TMB v0.1.0 is a local-first Rust CLI and Model Context Protocol (MCP) server for
 
 ## Release status
 
-The v0.1.0 release build has been verified with the Rust test suite, strict Clippy, repository audit, MCP stdio round-trip, and a Maturin wheel build/install smoke test on Linux. Secret detection is best-effort, not a security certification; review audit results and generated handoffs before sharing them with an external model.
+The v0.1.0 release build has been verified with the Rust test suite, strict Clippy, repository audit, MCP stdio round-trip, and a Maturin wheel build/install smoke test on Linux. Version tags (`v*`) trigger GitHub Actions builds for Linux manylinux2014 (x86_64 and aarch64), macOS (Intel and Apple Silicon), and Windows (x86_64); the generated wheels are uploaded as workflow artifacts and are not published to PyPI automatically. Secret detection is best-effort, not a security certification; review audit results and generated handoffs before sharing them with an external model.
 
-The tested Linux wheel is tagged `manylinux_2_39_x86_64`. Build and validate wheels on the intended operating systems and ABI baselines before publishing a broader platform matrix.
+The local Linux smoke-test wheel was tagged `manylinux_2_39_x86_64`; the release workflow targets the broader manylinux2014 baseline. Validate the first workflow run and install its artifacts on the intended platforms before publishing a broader platform matrix.
 
 ## Supported Languages & AST Extraction
 
@@ -70,8 +70,8 @@ The wheel is configured as a binary distribution with Maturin (`bindings = "bin"
 Requirements: Rust/Cargo and Python with `pip` (only needed for Maturin packaging).
 
 ```bash
-git clone https://github.com/<owner>/tmb.git
-cd tmb
+git clone https://github.com/Mrsultan7890/TMB.git
+cd TMB
 cargo install --path .
 ```
 

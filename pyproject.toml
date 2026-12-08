@@ -20,5 +20,10 @@ classifiers = [
   "Topic :: Software Development",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Mrsultan7890/TMB"
+Repository = "https://github.com/Mrsultan7890/TMB"
+Issues = "https://github.com/Mrsultan7890/TMB/issues"
+
 [tool.maturin]
 bindings = "bin"
