@@ -60,10 +60,10 @@ TMB uses the documented `characters / 4` heuristic, rounded up, not a model-spec
 After a release is published:
 
 ```bash
-python -m pip install tmb
+python -m pip install tmb-mcp
 ```
 
-The wheel is configured as a binary distribution with Maturin (`bindings = "bin"`).
+The PyPI distribution is named `tmb-mcp`; it installs the `tmb` executable. The wheel is configured as a binary distribution with Maturin (`bindings = "bin"`).
 
 ### From source
 

@@ -3,7 +3,7 @@ requires = ["maturin>=1.8,<2"]
 build-backend = "maturin"
 
 [project]
-name = "tmb"
+name = "tmb-mcp"
 version = "0.1.0"
 description = "A local-first context and session handoff bridge for AI coding agents"
 readme = "README.md"
