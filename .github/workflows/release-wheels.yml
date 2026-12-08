@@ -51,22 +51,27 @@ jobs:
             runner: ubuntu-24.04
             target: x86_64-unknown-linux-gnu
             manylinux: "2014"
+            docker_options: -e CFLAGS=-D_BSD_SOURCE
           - platform: linux
             runner: ubuntu-24.04
             target: aarch64-unknown-linux-gnu
             manylinux: "2014"
+            docker_options: -e CFLAGS=-D_BSD_SOURCE
           - platform: macos
             runner: macos-latest
             target: x86_64-apple-darwin
             manylinux: "off"
+            docker_options: ""
           - platform: macos
             runner: macos-latest
             target: aarch64-apple-darwin
             manylinux: "off"
+            docker_options: ""
           - platform: windows
             runner: windows-latest
             target: x86_64-pc-windows-msvc
             manylinux: "off"
+            docker_options: ""
     steps:
       - uses: actions/checkout@v4
       - name: Build wheel
@@ -74,6 +79,7 @@ jobs:
         with:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
+          docker-options: ${{ matrix.docker_options }}
           args: --release --out dist
       - name: Upload wheel artifact
         uses: actions/upload-artifact@v4

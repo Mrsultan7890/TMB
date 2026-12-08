@@ -27,4 +27,6 @@ jobs:
       - uses: PyO3/maturin-action@v1
         with:
           manylinux: "2014"
+          # manylinux2014's glibc 2.17 needs _BSD_SOURCE for endian.h conversions.
+          docker-options: -e CFLAGS=-D_BSD_SOURCE
           args: --release --out dist
