@@ -2,25 +2,33 @@
 
 ![TMB architecture: repository scanning, AST pruning, redaction, packing, and MCP handoff](assets/tmb-architecture.png)
 
-TMB v0.1.0 is a local-first Rust CLI and Model Context Protocol (MCP) server for carrying useful project context and session handoffs between AI models and coding environments. It replaces repeated “please inspect this repository first” prompts with a compact, reviewable snapshot and a small set of tools that compatible MCP clients can call.
+TMB is a local-first Rust CLI and Model Context Protocol (MCP) server for carrying useful project context and session handoffs between AI coding assistants and development environments. It builds a compact, reviewable repository snapshot and exposes context tools to MCP clients over standard input/output (stdio).
 
-## What it does
+**PyPI package:** [`tmb-mcp` 0.1.0](https://pypi.org/project/tmb-mcp/0.1.0/)
 
-- Indexes repositories while honoring `.gitignore`; skips credential files and TMB's private state directory.
-- Uses Tree-sitter to extract structural symbols from nine language families without copying function bodies into the repository map.
-- Keeps a local session goal, summary, next steps, active-file list, and recent Git delta in SQLite.
-- Compiles a Markdown handoff to a requested approximate token budget.
-- Can copy a handoff to the system clipboard and sync it into marked blocks in existing agent instruction files.
-- Can audit a repository for sensitive paths, unredacted secret candidates, and accidentally tracked TMB state.
-- Can optionally back up and update recognized, existing global MCP client configurations.
-- Serves the repository map and session state through JSON-RPC 2.0 MCP over stdio.
-- Redacts common credentials before text is saved or returned. Source files are scanned locally and are not copied into the SQLite database.
+**Installed command / Rust crate:** `tmb`
+
+The PyPI distribution installs the `tmb` executable; the Rust crate and command name remain `tmb`.
 
 ## Release status
 
-The v0.1.0 release build has been verified with the Rust test suite, strict Clippy, repository audit, MCP stdio round-trip, and a Maturin wheel build/install smoke test on Linux. Version tags (`v*`) trigger GitHub Actions builds for Linux manylinux2014 (x86_64 and aarch64), macOS (Intel and Apple Silicon), and Windows (x86_64); the generated wheels are uploaded as workflow artifacts and are not published to PyPI automatically. Secret detection is best-effort, not a security certification; review audit results and generated handoffs before sharing them with an external model.
+`tmb-mcp` version `0.1.0` is published on PyPI. The tagged GitHub Actions release workflow builds wheel artifacts for Linux manylinux2014 (x86_64 and aarch64), macOS (Intel and Apple Silicon), and Windows (x86_64). Artifacts are uploaded to the workflow run; publishing to PyPI is a separate manual step.
 
-The local Linux smoke-test wheel was tagged `manylinux_2_39_x86_64`; the release workflow targets the broader manylinux2014 baseline. Validate the first workflow run and install its artifacts on the intended platforms before publishing a broader platform matrix.
+The previous Actions run reported hosted-runner acquisition, capacity, and internal server errors, including a macOS arm64 capacity notice. No compiler or source-code errors were shown in that run. Such runner availability failures are separate from build correctness; rerun the workflow when hosted capacity is available.
+
+Linux wheel builds use manylinux2014 and pass `-D_BSD_SOURCE` for Tree-sitter's endian conversions on older glibc. A local wheel built on a newer Linux system may have a newer manylinux tag than the release workflow's wheels.
+
+Secret detection is best-effort, not a security certification. Review audit findings and generated handoffs before sharing them with an external model.
+
+## Features
+
+- Scans repositories while respecting `.gitignore`, excluding sensitive paths, and extracting structural symbols with Tree-sitter.
+- Saves the current goal, summary, next steps, active files, and recent Git context in local SQLite state under `.tmb/`.
+- Generates a token-budgeted `.tmb/handoff.md` snapshot containing handoff state, Git delta, and a pruned repository map.
+- Optionally copies the snapshot to the system clipboard or syncs it into marked blocks in supported instruction files with `tmb pack --sync-docs`.
+- Audits sensitive paths, secret matches, heuristic secret candidates, `.tmb/` ignore status, tracked TMB state, and generated handoff content.
+- Exposes repository-map and handoff tools to MCP clients through JSON-RPC 2.0 over stdio.
+- Keeps scanning and state local; TMB does not upload project files or call an AI provider.
 
 ## Supported Languages & AST Extraction
 
@@ -55,15 +63,18 @@ TMB uses the documented `characters / 4` heuristic, rounded up, not a model-spec
 
 ## Install
 
-### From PyPI
+### From PyPI (published)
 
-After a release is published:
+Install the published `tmb-mcp` distribution with either `pipx` (isolated CLI install) or `pip`:
 
 ```bash
+pipx install tmb-mcp
+# or
 python -m pip install tmb-mcp
+tmb --version
 ```
 
-The PyPI distribution is named `tmb-mcp`; it installs the `tmb` executable. The wheel is configured as a binary distribution with Maturin (`bindings = "bin"`).
+Both install the `tmb` executable. The PyPI distribution is named `tmb-mcp`; the Rust crate and command remain `tmb`.
 
 ### From source
 
@@ -79,12 +90,14 @@ To build a wheel locally:
 
 ```bash
 python -m pip install maturin
-maturin build --release
+maturin build --release --out dist
 ```
+
+This builds a wheel for the current platform. For release wheels across Linux, macOS, and Windows, push a version tag and download the artifacts from that GitHub Actions run. The workflow does not publish to PyPI automatically.
 
 ## Quick start
 
-Run TMB from the repository you want to carry context for:
+Run TMB from the repository you want to carry context for. `tmb init` creates the ignored `.tmb/` state directory and prints MCP configuration snippets:
 
 ```bash
 cd /path/to/your/repository
@@ -100,6 +113,8 @@ tmb pack --max-tokens 4000 --sync-docs --copy
 tmb audit
 ```
 
+`tmb --version` prints the installed CLI version.
+
 `tmb pack` writes `.tmb/handoff.md` and prints approximate raw/packed token counts and percentage saved. `--sync-docs` updates only existing `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md` files, preserving text outside the managed context block. `--copy` tries the available platform clipboard utility; if none is installed or available, it reports that and leaves the handoff file intact. You can also paste that file into another model/IDE when MCP integration is unavailable.
 
 ## CLI reference
@@ -113,9 +128,15 @@ tmb audit
 tmb serve
 ```
 
-`tmb scan` prints each indexed path, line count, and structural symbol count. Unsupported file types contribute line counts and top-level Markdown headings or export lines, not full file contents.
+`tmb scan` indexes the current repository and prints each included path, line count, and extracted symbol count. It respects `.gitignore` and excludes sensitive, binary, and oversized files. For supported languages it uses Tree-sitter to retain structural declarations while omitting function bodies. Unsupported file types contribute line counts and up to 40 Markdown headings or top-level export lines, not full file contents.
+
+`tmb note` saves a goal, summary, and one or more next steps in `.tmb/state.db`. `tmb pack` combines that state, recent Git context, and the pruned repository map in `.tmb/handoff.md`. Its token counts use a `characters / 4` estimate, not a model tokenizer; `--max-tokens` limits the packed snapshot using that estimate.
+
+`tmb pack --sync-docs` updates the managed TMB context block in existing `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md` files, preserving content outside the block. The optional `--copy` tries the available platform clipboard utility.
 
 `tmb audit` exits unsuccessfully if the `.tmb/` ignore guard is missing, TMB state is tracked, sensitive paths are present, or secret candidates are found. Known token formats and private-key blocks are reported as **high-confidence matches**; secret-like assignments are reported separately as **heuristic candidates** for manual review. Obvious test/example/placeholder values are omitted from findings. This classification does not weaken redaction: secret-like assignments and token-shaped placeholders are still redacted before persistence or MCP output. Audit prints paths and counts rather than secret values, and sensitive files/directories are blocked from content scanning.
+
+`tmb serve` runs the MCP server over stdio. It supports `initialize`, `tools/list`, and `tools/call`, and exposes `get_repo_map`, `get_handoff_state`, and `save_handoff_note`. JSON-RPC responses go to stdout; diagnostics go to stderr.
 
 ### Global MCP configuration
 
